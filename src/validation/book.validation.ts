@@ -36,3 +36,16 @@ export const createBookSchema = z.object({
 });
 
 export type CreateBookInput = z.infer<typeof createBookSchema>;
+
+// Route params and query strings arrive as strings, so coerce them to numbers.
+export const bookIdParamSchema = z.object({
+  id: z.coerce.number().int().positive(),
+});
+
+export const listBooksQuerySchema = z.object({
+  page: z.coerce.number().int().min(1).default(1),
+  limit: z.coerce.number().int().min(1).max(100).default(20),
+  search: z.string().trim().min(1).max(255).optional(),
+});
+
+export type ListBooksQuery = z.infer<typeof listBooksQuerySchema>;

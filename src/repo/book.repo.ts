@@ -53,3 +53,24 @@ export function createBook(book: CreateBookInput): Promise<number> {
     });
   });
 }
+
+export function findBooks(limit: number, offset: number, search?: string): Promise<{ books: Book[]; total: number }> {
+  return new Promise((resolve, reject) => {
+    const where = search ? "WHERE title LIKE ? OR author LIKE ?" : "";
+    const params = search ? [`%${search}%`, `%${search}%`] : [];
+
+    // limit/offset are validated integers, so they are safe to put in the SQL
+    // (prepared-statement placeholders for LIMIT are unreliable in mysql2).
+    const q = `SELECT ${COLUMNS} FROM books ${where} ORDER BY id LIMIT ${limit} OFFSET ${offset}`;
+    const countQ = `SELECT COUNT(*) AS total FROM books ${where}`;
+
+    db.execute<RowDataPacket[]>(q, params, (err, rows) => {
+      if (err) return reject(err);
+
+      db.execute<RowDataPacket[]>(countQ, params, (err2, countRows) => {
+        if (err2) return reject(err2);
+        resolve({ books: rows.map(toBook), total: Number(countRows[0]?.total ?? 0) });
+      });
+    });
+  });
+}
