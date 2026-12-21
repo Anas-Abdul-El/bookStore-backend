@@ -1,6 +1,7 @@
+import { deleteExpiredRevokedTokens, revokeToken } from "../repo/token.repo.ts";
 import { createUser, findUserByEmail, type PublicUser } from "../repo/user.repo.ts";
 import { AppError } from "../utils/app-error.ts";
-import { signToken } from "../utils/jwt.ts";
+import { signToken, type VerifiedToken } from "../utils/jwt.ts";
 import { hashPassword, verifyPassword } from "../utils/password.ts";
 import type { LoginInput, RegisterInput } from "../validation/auth.validation.ts";
 
@@ -41,4 +42,10 @@ export async function login({ email, password }: LoginInput) {
     token,
     user: { id: user.id, name: user.name, email: user.email },
   };
+}
+
+export async function logout(token: VerifiedToken) {
+  await revokeToken(token.jti, token.exp);
+  // Housekeeping: drop rows for tokens that have expired on their own.
+  await deleteExpiredRevokedTokens();
 }

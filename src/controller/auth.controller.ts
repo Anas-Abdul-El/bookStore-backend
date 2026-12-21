@@ -19,3 +19,9 @@ export async function login(
   const { token, user } = await authService.login(req.body);
   res.status(200).json({ message: "Logged in successfully", token, user });
 }
+
+// req.user has already been set by the authenticate middleware.
+export async function logout(req: Request, res: Response) {
+  await authService.logout(req.user!);
+  res.status(200).json({ message: "Logged out successfully" });
+}
