@@ -1,0 +1,18 @@
+import jwt, { type SignOptions } from "jsonwebtoken";
+import { env } from "../config/env.ts";
+
+export interface TokenPayload {
+  sub: string; // user id
+  email: string;
+}
+
+export function signToken(payload: TokenPayload): string {
+  return jwt.sign(payload, env.JWT_SECRET, {
+    expiresIn: env.JWT_EXPIRES_IN as SignOptions["expiresIn"] & string,
+  });
+}
+
+// Throws if the token is invalid or expired.
+export function verifyToken(token: string): TokenPayload {
+  return jwt.verify(token, env.JWT_SECRET) as TokenPayload & jwt.JwtPayload;
+}

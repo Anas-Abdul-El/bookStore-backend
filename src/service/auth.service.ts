@@ -1,7 +1,12 @@
 import { createUser, findUserByEmail, type PublicUser } from "../repo/user.repo.ts";
 import { AppError } from "../utils/app-error.ts";
-import { hashPassword } from "../utils/password.ts";
-import type { RegisterInput } from "../validation/auth.validation.ts";
+import { signToken } from "../utils/jwt.ts";
+import { hashPassword, verifyPassword } from "../utils/password.ts";
+import type { LoginInput, RegisterInput } from "../validation/auth.validation.ts";
+
+// Hash of a random string, compared against when the email doesn't exist so
+// that "unknown email" and "wrong password" take the same time to answer.
+const DUMMY_HASH = await hashPassword("dummy-password-for-timing");
 
 export async function register({ name, email, password }: RegisterInput): Promise<Omit<PublicUser, "created_at">> {
   if (await findUserByEmail(email)) {
@@ -20,4 +25,20 @@ export async function register({ name, email, password }: RegisterInput): Promis
     }
     throw err;
   }
+}
+
+export async function login({ email, password }: LoginInput) {
+  const user = await findUserByEmail(email);
+
+  const passwordOk = await verifyPassword(password, user?.password ?? DUMMY_HASH);
+  if (!user || !passwordOk) {
+    // Same message for both cases, so attackers can't probe which emails exist.
+    throw new AppError(401, "Invalid email or password");
+  }
+
+  const token = signToken({ sub: String(user.id), email: user.email });
+  return {
+    token,
+    user: { id: user.id, name: user.name, email: user.email },
+  };
 }
