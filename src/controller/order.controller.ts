@@ -5,6 +5,7 @@ import {
   listOrdersQuerySchema,
   orderIdParamSchema,
   type CreateOrderInput,
+  type UpdateOrderInput,
 } from "../validation/order.validation.ts";
 
 // req.body has already been validated by validateBody(createOrderSchema).
@@ -21,4 +22,11 @@ export async function listOrders(req: Request, res: Response) {
 export async function getOrder(req: Request, res: Response) {
   const { id } = parse(orderIdParamSchema, req.params);
   res.status(200).json({ order: await orderService.getOrder(id) });
+}
+
+// req.body has already been validated by validateBody(updateOrderSchema).
+export async function updateOrder(req: Request<Record<string, string>, object, UpdateOrderInput>, res: Response) {
+  const { id } = parse(orderIdParamSchema, req.params);
+  const order = await orderService.updateOrder(id, req.body);
+  res.status(200).json({ message: "Order updated successfully", order });
 }

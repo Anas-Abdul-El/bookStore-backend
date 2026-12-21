@@ -1,6 +1,11 @@
 import type { ResultSetHeader, RowDataPacket } from "mysql2";
 import db from "../db/db.ts";
-import type { CreateOrderInput, ListOrdersQuery, OrderStatus } from "../validation/order.validation.ts";
+import type {
+  CreateOrderInput,
+  ListOrdersQuery,
+  OrderStatus,
+  UpdateOrderInput,
+} from "../validation/order.validation.ts";
 
 export interface Order {
   id: number;
@@ -84,6 +89,32 @@ export function findOrders(
         if (err2) return reject(err2);
         resolve({ orders: rows.map(toOrder), total: Number(countRows[0]?.total ?? 0) });
       });
+    });
+  });
+}
+
+// Columns a client may change. Keys come from validated input, but the
+// whitelist guarantees only real column names ever reach the SQL.
+const UPDATABLE_COLUMNS = [
+  "customer_name",
+  "customer_email",
+  "item_name",
+  "quantity",
+  "total_price",
+  "status",
+] as const;
+
+export function updateOrder(id: number, changes: UpdateOrderInput): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const columns = UPDATABLE_COLUMNS.filter((col) => changes[col] !== undefined);
+    if (columns.length === 0) return resolve();
+
+    const q = `UPDATE orders SET ${columns.map((col) => `${col} = ?`).join(", ")} WHERE id = ?`;
+    const values = [...columns.map((col) => changes[col]!), id];
+
+    db.execute<ResultSetHeader>(q, values, (err) => {
+      if (err) return reject(err);
+      resolve();
     });
   });
 }

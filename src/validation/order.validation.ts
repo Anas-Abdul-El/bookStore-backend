@@ -36,3 +36,11 @@ export const listOrdersQuerySchema = z.object({
 });
 
 export type ListOrdersQuery = z.infer<typeof listOrdersQuerySchema>;
+
+// Partial update: send only the fields to change (at least one).
+export const updateOrderSchema = z
+  .object(orderFields)
+  .partial()
+  .refine((data) => Object.keys(data).length > 0, "Send at least one field to update");
+
+export type UpdateOrderInput = z.infer<typeof updateOrderSchema>;
