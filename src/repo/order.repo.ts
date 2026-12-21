@@ -118,3 +118,13 @@ export function updateOrder(id: number, changes: UpdateOrderInput): Promise<void
     });
   });
 }
+
+// Resolves true if a row was deleted, false if no order had that id.
+export function deleteOrder(id: number): Promise<boolean> {
+  return new Promise((resolve, reject) => {
+    db.execute<ResultSetHeader>("DELETE FROM orders WHERE id = ?", [id], (err, result) => {
+      if (err) return reject(err);
+      resolve(result.affectedRows > 0);
+    });
+  });
+}

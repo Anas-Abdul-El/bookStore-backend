@@ -30,3 +30,9 @@ export async function updateOrder(req: Request<Record<string, string>, object, U
   const order = await orderService.updateOrder(id, req.body);
   res.status(200).json({ message: "Order updated successfully", order });
 }
+
+export async function deleteOrder(req: Request, res: Response) {
+  const { id } = parse(orderIdParamSchema, req.params);
+  await orderService.deleteOrder(id);
+  res.status(200).json({ message: "Order deleted successfully" });
+}

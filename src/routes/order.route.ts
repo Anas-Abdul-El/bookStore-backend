@@ -14,5 +14,6 @@ router.get("/", orderController.listOrders);
 router.get("/:id", orderController.getOrder);
 router.post("/", validateBody(createOrderSchema), orderController.createOrder);
 router.patch("/:id", validateBody(updateOrderSchema), orderController.updateOrder);
+router.delete("/:id", orderController.deleteOrder);
 
 export default router;

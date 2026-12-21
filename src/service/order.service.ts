@@ -26,3 +26,8 @@ export async function updateOrder(id: number, changes: UpdateOrderInput) {
   await orderRepo.updateOrder(id, changes);
   return getOrder(id);
 }
+
+export async function deleteOrder(id: number) {
+  const deleted = await orderRepo.deleteOrder(id);
+  if (!deleted) throw new AppError(404, "Order not found");
+}
