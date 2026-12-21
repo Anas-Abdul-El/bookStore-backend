@@ -93,3 +93,13 @@ export function updateBook(id: number, changes: UpdateBookInput): Promise<void> 
     });
   });
 }
+
+// Resolves true if a row was deleted, false if no book had that id.
+export function deleteBook(id: number): Promise<boolean> {
+  return new Promise((resolve, reject) => {
+    db.execute<ResultSetHeader>("DELETE FROM books WHERE id = ?", [id], (err, result) => {
+      if (err) return reject(err);
+      resolve(result.affectedRows > 0);
+    });
+  });
+}

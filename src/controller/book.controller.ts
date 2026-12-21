@@ -42,3 +42,9 @@ export async function updateBook(req: Request<Record<string, string>, object, Up
   const book = await bookService.updateBook(id, req.body);
   res.status(200).json({ message: "Book updated successfully", book });
 }
+
+export async function deleteBook(req: Request, res: Response) {
+  const { id } = parse(bookIdParamSchema, req.params);
+  await bookService.deleteBook(id);
+  res.status(200).json({ message: "Book deleted successfully" });
+}

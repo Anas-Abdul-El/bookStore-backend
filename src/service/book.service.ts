@@ -41,3 +41,8 @@ export async function updateBook(id: number, changes: UpdateBookInput) {
   }
   return getBook(id);
 }
+
+export async function deleteBook(id: number) {
+  const deleted = await bookRepo.deleteBook(id);
+  if (!deleted) throw new AppError(404, "Book not found");
+}

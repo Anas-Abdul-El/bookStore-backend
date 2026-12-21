@@ -11,5 +11,6 @@ router.get("/", bookController.listBooks);
 router.get("/:id", bookController.getBook);
 router.post("/", authenticate, authorize("admin"), validateBody(createBookSchema), bookController.createBook);
 router.patch("/:id", authenticate, authorize("admin"), validateBody(updateBookSchema), bookController.updateBook);
+router.delete("/:id", authenticate, authorize("admin"), bookController.deleteBook);
 
 export default router;
