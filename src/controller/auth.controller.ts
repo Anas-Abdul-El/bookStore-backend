@@ -1,6 +1,9 @@
 import type { Request, Response } from "express";
 import * as authService from "../service/auth.service.ts";
-import type { LoginInput, RegisterInput } from "../validation/auth.validation.ts";
+import type {
+  LoginInput,
+  RegisterInput,
+} from "../validation/auth.validation.ts";
 
 // req.body has already been validated by validateBody(registerSchema).
 export async function register(

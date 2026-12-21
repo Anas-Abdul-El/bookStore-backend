@@ -1,6 +1,9 @@
 import type { ResultSetHeader, RowDataPacket } from "mysql2";
 import db from "../db/db.ts";
-import type { CreateBookInput, UpdateBookInput } from "../validation/book.validation.ts";
+import type {
+  CreateBookInput,
+  UpdateBookInput,
+} from "../validation/book.validation.ts";
 
 export interface Book {
   id: number;
@@ -15,7 +18,8 @@ export interface Book {
   updated_at: Date;
 }
 
-const COLUMNS = "id, title, author, isbn, genre, price, stock, published_year, created_at, updated_at";
+const COLUMNS =
+  "id, title, author, isbn, genre, price, stock, published_year, created_at, updated_at";
 
 // MySQL returns DECIMAL columns as strings ("37.99"), so convert price to a number.
 function toBook(row: RowDataPacket): Book {
@@ -54,7 +58,11 @@ export function createBook(book: CreateBookInput): Promise<number> {
   });
 }
 
-export function findBooks(limit: number, offset: number, search?: string): Promise<{ books: Book[]; total: number }> {
+export function findBooks(
+  limit: number,
+  offset: number,
+  search?: string,
+): Promise<{ books: Book[]; total: number }> {
   return new Promise((resolve, reject) => {
     const where = search ? "WHERE title LIKE ? OR author LIKE ?" : "";
     const params = search ? [`%${search}%`, `%${search}%`] : [];
@@ -69,7 +77,10 @@ export function findBooks(limit: number, offset: number, search?: string): Promi
 
       db.execute<RowDataPacket[]>(countQ, params, (err2, countRows) => {
         if (err2) return reject(err2);
-        resolve({ books: rows.map(toBook), total: Number(countRows[0]?.total ?? 0) });
+        resolve({
+          books: rows.map(toBook),
+          total: Number(countRows[0]?.total ?? 0),
+        });
       });
     });
   });
@@ -77,11 +88,24 @@ export function findBooks(limit: number, offset: number, search?: string): Promi
 
 // Columns a client may change. Keys come from validated input, but the
 // whitelist guarantees only real column names ever reach the SQL.
-const UPDATABLE_COLUMNS = ["title", "author", "isbn", "genre", "price", "stock", "published_year"] as const;
+const UPDATABLE_COLUMNS = [
+  "title",
+  "author",
+  "isbn",
+  "genre",
+  "price",
+  "stock",
+  "published_year",
+] as const;
 
-export function updateBook(id: number, changes: UpdateBookInput): Promise<void> {
+export function updateBook(
+  id: number,
+  changes: UpdateBookInput,
+): Promise<void> {
   return new Promise((resolve, reject) => {
-    const columns = UPDATABLE_COLUMNS.filter((col) => changes[col] !== undefined);
+    const columns = UPDATABLE_COLUMNS.filter(
+      (col) => changes[col] !== undefined,
+    );
     if (columns.length === 0) return resolve();
 
     const q = `UPDATE books SET ${columns.map((col) => `${col} = ?`).join(", ")} WHERE id = ?`;
@@ -97,9 +121,42 @@ export function updateBook(id: number, changes: UpdateBookInput): Promise<void> 
 // Resolves true if a row was deleted, false if no book had that id.
 export function deleteBook(id: number): Promise<boolean> {
   return new Promise((resolve, reject) => {
-    db.execute<ResultSetHeader>("DELETE FROM books WHERE id = ?", [id], (err, result) => {
-      if (err) return reject(err);
-      resolve(result.affectedRows > 0);
-    });
+    db.execute<ResultSetHeader>(
+      "DELETE FROM books WHERE id = ?",
+      [id],
+      (err, result) => {
+        if (err) return reject(err);
+        resolve(result.affectedRows > 0);
+      },
+    );
+  });
+}
+
+// Takes `quantity` copies out of stock in one atomic statement. Resolves false
+// (and changes nothing) if the book doesn't exist or has fewer copies left.
+export function reserveStock(id: number, quantity: number): Promise<boolean> {
+  return new Promise((resolve, reject) => {
+    db.execute<ResultSetHeader>(
+      "UPDATE books SET stock = stock - ? WHERE id = ? AND stock >= ?",
+      [quantity, id, quantity],
+      (err, result) => {
+        if (err) return reject(err);
+        resolve(result.affectedRows > 0);
+      },
+    );
+  });
+}
+
+// Puts copies back, e.g. when saving the order failed after reserving them.
+export function releaseStock(id: number, quantity: number): Promise<void> {
+  return new Promise((resolve, reject) => {
+    db.execute<ResultSetHeader>(
+      "UPDATE books SET stock = stock + ? WHERE id = ?",
+      [quantity, id],
+      (err) => {
+        if (err) return reject(err);
+        resolve();
+      },
+    );
   });
 }

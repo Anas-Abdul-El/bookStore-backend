@@ -7,7 +7,9 @@ const currentYear = new Date().getFullYear();
 const isbn = z
   .string()
   .transform((s) => s.replace(/[\s-]/g, "").toUpperCase())
-  .pipe(z.string().regex(/^(\d{9}[\dX]|\d{13})$/, "ISBN must be 10 or 13 digits"));
+  .pipe(
+    z.string().regex(/^(\d{9}[\dX]|\d{13})$/, "ISBN must be 10 or 13 digits"),
+  );
 
 // No .default() on purpose: updates reuse these fields as optional, and a
 // default would silently overwrite values the client didn't send.
@@ -46,6 +48,9 @@ export type ListBooksQuery = z.infer<typeof listBooksQuerySchema>;
 export const updateBookSchema = z
   .object(bookFields)
   .partial()
-  .refine((data) => Object.keys(data).length > 0, "Send at least one field to update");
+  .refine(
+    (data) => Object.keys(data).length > 0,
+    "Send at least one field to update",
+  );
 
 export type UpdateBookInput = z.infer<typeof updateBookSchema>;

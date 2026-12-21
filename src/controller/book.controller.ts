@@ -9,7 +9,10 @@ import {
 } from "../validation/book.validation.ts";
 
 // req.body has already been validated by validateBody(createBookSchema).
-export async function createBook(req: Request<object, object, CreateBookInput>, res: Response) {
+export async function createBook(
+  req: Request<object, object, CreateBookInput>,
+  res: Response,
+) {
   const book = await bookService.createBook(req.body);
   res.status(201).json({ message: "Book created successfully", book });
 }
@@ -25,7 +28,10 @@ export async function getBook(req: Request, res: Response) {
 }
 
 // req.body has already been validated by validateBody(updateBookSchema).
-export async function updateBook(req: Request<Record<string, string>, object, UpdateBookInput>, res: Response) {
+export async function updateBook(
+  req: Request<Record<string, string>, object, UpdateBookInput>,
+  res: Response,
+) {
   const { id } = parse(bookIdParamSchema, req.params);
   const book = await bookService.updateBook(id, req.body);
   res.status(200).json({ message: "Book updated successfully", book });

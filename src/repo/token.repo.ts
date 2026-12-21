@@ -5,7 +5,8 @@ import db from "../db/db.ts";
 export function revokeToken(jti: string, expiresAt: number): Promise<void> {
   return new Promise((resolve, reject) => {
     // INSERT IGNORE: logging out twice with the same token is not an error.
-    const q = "INSERT IGNORE INTO revoked_tokens (jti, expires_at) VALUES (?, FROM_UNIXTIME(?))";
+    const q =
+      "INSERT IGNORE INTO revoked_tokens (jti, expires_at) VALUES (?, FROM_UNIXTIME(?))";
 
     db.execute<ResultSetHeader>(q, [jti, expiresAt], (err) => {
       if (err) return reject(err);
@@ -28,9 +29,12 @@ export function isTokenRevoked(jti: string): Promise<boolean> {
 // Expired tokens are rejected by jwt.verify anyway, so their rows can go.
 export function deleteExpiredRevokedTokens(): Promise<void> {
   return new Promise((resolve, reject) => {
-    db.execute<ResultSetHeader>("DELETE FROM revoked_tokens WHERE expires_at < NOW()", (err) => {
-      if (err) return reject(err);
-      resolve();
-    });
+    db.execute<ResultSetHeader>(
+      "DELETE FROM revoked_tokens WHERE expires_at < NOW()",
+      (err) => {
+        if (err) return reject(err);
+        resolve();
+      },
+    );
   });
 }

@@ -44,3 +44,14 @@ export const updateOrderSchema = z
   .refine((data) => Object.keys(data).length > 0, "Send at least one field to update");
 
 export type UpdateOrderInput = z.infer<typeof updateOrderSchema>;
+
+// A customer ordering a book. Name, email, item and price come from the
+// server (the user's account and the book), never from the client.
+export const placeOrderSchema = z.object({
+  book_id: z.number().int().positive(),
+  quantity: z.number().int().min(1).max(100).default(1),
+});
+
+export type PlaceOrderInput = z.infer<typeof placeOrderSchema>;
+
+export const myOrdersQuerySchema = z.object(paginationFields);

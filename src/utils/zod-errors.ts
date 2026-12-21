@@ -4,5 +4,7 @@ import { z } from "zod";
 // as a whole (e.g. wrong type, or an object-level .refine()).
 export function zodErrorDetails(error: z.ZodError) {
   const { formErrors, fieldErrors } = z.flattenError(error);
-  return formErrors.length > 0 ? { _errors: formErrors, ...fieldErrors } : fieldErrors;
+  return formErrors.length > 0
+    ? { _errors: formErrors, ...fieldErrors }
+    : fieldErrors;
 }
