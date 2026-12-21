@@ -1,6 +1,6 @@
 import type { ResultSetHeader, RowDataPacket } from "mysql2";
 import db from "../db/db.ts";
-import type { CreateBookInput } from "../validation/book.validation.ts";
+import type { CreateBookInput, UpdateBookInput } from "../validation/book.validation.ts";
 
 export interface Book {
   id: number;
@@ -71,6 +71,25 @@ export function findBooks(limit: number, offset: number, search?: string): Promi
         if (err2) return reject(err2);
         resolve({ books: rows.map(toBook), total: Number(countRows[0]?.total ?? 0) });
       });
+    });
+  });
+}
+
+// Columns a client may change. Keys come from validated input, but the
+// whitelist guarantees only real column names ever reach the SQL.
+const UPDATABLE_COLUMNS = ["title", "author", "isbn", "genre", "price", "stock", "published_year"] as const;
+
+export function updateBook(id: number, changes: UpdateBookInput): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const columns = UPDATABLE_COLUMNS.filter((col) => changes[col] !== undefined);
+    if (columns.length === 0) return resolve();
+
+    const q = `UPDATE books SET ${columns.map((col) => `${col} = ?`).join(", ")} WHERE id = ?`;
+    const values = [...columns.map((col) => changes[col] ?? null), id];
+
+    db.execute<ResultSetHeader>(q, values, (err) => {
+      if (err) return reject(err);
+      resolve();
     });
   });
 }

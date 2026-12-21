@@ -2,10 +2,12 @@ import type { Request, Response } from "express";
 import { z } from "zod";
 import * as bookService from "../service/book.service.ts";
 import { AppError } from "../utils/app-error.ts";
+import { zodErrorDetails } from "../utils/zod-errors.ts";
 import {
   bookIdParamSchema,
   listBooksQuerySchema,
   type CreateBookInput,
+  type UpdateBookInput,
 } from "../validation/book.validation.ts";
 
 // req.params and req.query can't be replaced in Express 5, so they are
@@ -13,7 +15,7 @@ import {
 function parse<T extends z.ZodType>(schema: T, data: unknown): z.infer<T> {
   const result = schema.safeParse(data);
   if (!result.success) {
-    throw new AppError(400, "Validation failed", z.flattenError(result.error).fieldErrors);
+    throw new AppError(400, "Validation failed", zodErrorDetails(result.error));
   }
   return result.data;
 }
@@ -32,4 +34,11 @@ export async function listBooks(req: Request, res: Response) {
 export async function getBook(req: Request, res: Response) {
   const { id } = parse(bookIdParamSchema, req.params);
   res.status(200).json({ book: await bookService.getBook(id) });
+}
+
+// req.body has already been validated by validateBody(updateBookSchema).
+export async function updateBook(req: Request<Record<string, string>, object, UpdateBookInput>, res: Response) {
+  const { id } = parse(bookIdParamSchema, req.params);
+  const book = await bookService.updateBook(id, req.body);
+  res.status(200).json({ message: "Book updated successfully", book });
 }

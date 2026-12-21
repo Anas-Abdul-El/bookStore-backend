@@ -20,7 +20,7 @@ const bookFields = {
     .number()
     .nonnegative()
     .max(99_999_999.99)
-    .refine((p) => /^\d+(\.\d{1,2})?$/.test(String(p)), "Price can have at most 2 decimal places"),
+    .refine((p) => /^-?\d+(\.\d{1,2})?$/.test(String(p)), "Price can have at most 2 decimal places"),
   stock: z.number().int().nonnegative().max(4_294_967_295),
   published_year: z.number().int().min(1000).max(currentYear).nullable(),
 };
@@ -49,3 +49,11 @@ export const listBooksQuerySchema = z.object({
 });
 
 export type ListBooksQuery = z.infer<typeof listBooksQuerySchema>;
+
+// Partial update: send only the fields to change (at least one).
+export const updateBookSchema = z
+  .object(bookFields)
+  .partial()
+  .refine((data) => Object.keys(data).length > 0, "Send at least one field to update");
+
+export type UpdateBookInput = z.infer<typeof updateBookSchema>;
