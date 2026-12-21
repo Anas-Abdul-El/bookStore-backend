@@ -18,7 +18,8 @@ export async function register({ name, email, password }: RegisterInput): Promis
 
   try {
     const id = await createUser(name, email, passwordHash);
-    return { id, name, email };
+    // New accounts are always "customer"; admins are promoted separately.
+    return { id, name, email, role: "customer" };
   } catch (err) {
     // Two requests racing with the same email: the UNIQUE index catches it.
     if ((err as { code?: string }).code === "ER_DUP_ENTRY") {
@@ -37,10 +38,10 @@ export async function login({ email, password }: LoginInput) {
     throw new AppError(401, "Invalid email or password");
   }
 
-  const token = signToken({ sub: String(user.id), email: user.email });
+  const token = signToken({ sub: String(user.id), email: user.email, role: user.role });
   return {
     token,
-    user: { id: user.id, name: user.name, email: user.email },
+    user: { id: user.id, name: user.name, email: user.email, role: user.role },
   };
 }
 
