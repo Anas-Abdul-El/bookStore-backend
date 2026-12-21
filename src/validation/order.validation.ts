@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { money } from "./common.ts";
+import { idParamSchema, money, paginationFields } from "./common.ts";
 
 export const ORDER_STATUSES = ["pending", "paid", "shipped", "delivered", "cancelled"] as const;
 
@@ -26,3 +26,13 @@ export const createOrderSchema = z.object({
 });
 
 export type CreateOrderInput = z.infer<typeof createOrderSchema>;
+
+export const orderIdParamSchema = idParamSchema;
+
+export const listOrdersQuerySchema = z.object({
+  ...paginationFields,
+  status: z.enum(ORDER_STATUSES).optional(),
+  search: z.string().trim().min(1).max(255).optional(), // customer name, email or item
+});
+
+export type ListOrdersQuery = z.infer<typeof listOrdersQuerySchema>;

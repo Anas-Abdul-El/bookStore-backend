@@ -10,6 +10,8 @@ const router = Router();
 // Every order endpoint is admin only.
 router.use(authenticate, authorize("admin"));
 
+router.get("/", orderController.listOrders);
+router.get("/:id", orderController.getOrder);
 router.post("/", validateBody(createOrderSchema), orderController.createOrder);
 
 export default router;

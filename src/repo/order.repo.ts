@@ -1,6 +1,6 @@
 import type { ResultSetHeader, RowDataPacket } from "mysql2";
 import db from "../db/db.ts";
-import type { CreateOrderInput, OrderStatus } from "../validation/order.validation.ts";
+import type { CreateOrderInput, ListOrdersQuery, OrderStatus } from "../validation/order.validation.ts";
 
 export interface Order {
   id: number;
@@ -49,6 +49,41 @@ export function createOrder(order: CreateOrderInput): Promise<number> {
     db.execute<ResultSetHeader>(q, values, (err, result) => {
       if (err) return reject(err);
       resolve(result.insertId);
+    });
+  });
+}
+
+export function findOrders(
+  limit: number,
+  offset: number,
+  { status, search }: Pick<ListOrdersQuery, "status" | "search">,
+): Promise<{ orders: Order[]; total: number }> {
+  return new Promise((resolve, reject) => {
+    const conditions: string[] = [];
+    const params: string[] = [];
+
+    if (status) {
+      conditions.push("status = ?");
+      params.push(status);
+    }
+    if (search) {
+      conditions.push("(customer_name LIKE ? OR customer_email LIKE ? OR item_name LIKE ?)");
+      params.push(`%${search}%`, `%${search}%`, `%${search}%`);
+    }
+    const where = conditions.length ? `WHERE ${conditions.join(" AND ")}` : "";
+
+    // limit/offset are validated integers, so they are safe to put in the SQL
+    // (prepared-statement placeholders for LIMIT are unreliable in mysql2).
+    const q = `SELECT ${COLUMNS} FROM orders ${where} ORDER BY id DESC LIMIT ${limit} OFFSET ${offset}`;
+    const countQ = `SELECT COUNT(*) AS total FROM orders ${where}`;
+
+    db.execute<RowDataPacket[]>(q, params, (err, rows) => {
+      if (err) return reject(err);
+
+      db.execute<RowDataPacket[]>(countQ, params, (err2, countRows) => {
+        if (err2) return reject(err2);
+        resolve({ orders: rows.map(toOrder), total: Number(countRows[0]?.total ?? 0) });
+      });
     });
   });
 }
