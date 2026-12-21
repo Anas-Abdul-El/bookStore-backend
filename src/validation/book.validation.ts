@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { idParamSchema, money, paginationFields } from "./common.ts";
 
 const currentYear = new Date().getFullYear();
 
@@ -15,12 +16,7 @@ const bookFields = {
   author: z.string().trim().min(1).max(255),
   isbn: isbn.nullable(),
   genre: z.string().trim().min(1).max(100).nullable(),
-  // DECIMAL(10,2): up to 8 digits before the point, 2 after.
-  price: z
-    .number()
-    .nonnegative()
-    .max(99_999_999.99)
-    .refine((p) => /^-?\d+(\.\d{1,2})?$/.test(String(p)), "Price can have at most 2 decimal places"),
+  price: money("Price"),
   stock: z.number().int().nonnegative().max(4_294_967_295),
   published_year: z.number().int().min(1000).max(currentYear).nullable(),
 };
@@ -37,14 +33,10 @@ export const createBookSchema = z.object({
 
 export type CreateBookInput = z.infer<typeof createBookSchema>;
 
-// Route params and query strings arrive as strings, so coerce them to numbers.
-export const bookIdParamSchema = z.object({
-  id: z.coerce.number().int().positive(),
-});
+export const bookIdParamSchema = idParamSchema;
 
 export const listBooksQuerySchema = z.object({
-  page: z.coerce.number().int().min(1).default(1),
-  limit: z.coerce.number().int().min(1).max(100).default(20),
+  ...paginationFields,
   search: z.string().trim().min(1).max(255).optional(),
 });
 
